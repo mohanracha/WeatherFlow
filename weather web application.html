@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Weather App</title>
+
+  <style>
+    * {
+      padding: 0;
+      margin: 0;
+      box-sizing: border-box;
+      font-family: "Poppins", sans-serif;
+    }
+
+    body {
+      background: linear-gradient(135deg, #6dd5fa, #ffffff);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 30px;
+      transition: 0.4s ease;
+    }
+
+    body.dark {
+      background: linear-gradient(135deg, #0f172a, #1e293b);
+      color: #f1f5f9;
+    }
+
+    .weather-box {
+      width: 100%;
+      max-width: 430px;
+      background: rgba(255, 255, 255, 0.15);
+      padding: 30px;
+      border-radius: 20px;
+      backdrop-filter: blur(20px);
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+      text-align: center;
+      transition: 0.3s ease;
+      animation: fadeIn 0.7s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    h1 {
+      font-size: 2rem;
+      margin-bottom: 20px;
+      font-weight: 600;
+    }
+
+    /* Input + Button */
+    .input-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    input {
+      flex: 1;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: none;
+      outline: none;
+      font-size: 16px;
+      background: rgba(255, 255, 255, 0.4);
+      backdrop-filter: blur(10px);
+    }
+
+    button {
+      padding: 12px 18px;
+      border: none;
+      border-radius: 10px;
+      background: #2563eb;
+      color: white;
+      cursor: pointer;
+      font-size: 16px;
+      transition: 0.3s ease;
+    }
+
+    button:hover {
+      background: #1e40af;
+      transform: translateY(-2px);
+    }
+
+    #mode {
+      margin-top: 15px;
+      background: #0f172a;
+    }
+
+    #mode:hover {
+      background: #1e293b;
+    }
+
+    /* Output styles */
+    #output {
+      text-align: center;
+      margin-top: 20px;
+      animation: fadeIn 0.6s ease;
+    }
+
+    #output img {
+      margin: 10px 0;
+      animation: pop 0.4s ease;
+    }
+
+    @keyframes pop {
+      from { transform: scale(0.8); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    hr {
+      opacity: 0.3;
+      margin: 20px 0;
+    }
+
+    /* Forecast cards */
+    .forecast-card {
+      background: rgba(255, 255, 255, 0.2);
+      padding: 12px;
+      border-radius: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      backdrop-filter: blur(12px);
+    }
+
+    body.dark .weather-box {
+      background: rgba(255, 255, 255, 0.1);
+      color: white;
+    }
+    
+    body.dark input {
+      background: rgba(255, 255, 255, 0.2);
+      color: white;
+    }
+
+    body.dark .forecast-card {
+      background: rgba(255, 255, 255, 0.1);
+    }
+  </style>
+</head>
+
+<body>
+  <div class="weather-box">
+    <h1>Weather App</h1>
+
+    <div class="input-row">
+      <input type="text" id="city" placeholder="Enter city name">
+      <button id="check">Check</button>
+    </div>
+
+    <div id="output"></div>
+
+    <button id="mode">Switch Theme</button>
+  </div>
+
+  <script>
+    const api = "648a9061e0acde4976cc33f2a68678fa";
+    const cityInput = document.getElementById("city");
+    const check = document.getElementById("check");
+    const mode = document.getElementById("mode");
+    const output = document.getElementById("output");
+
+    // Theme Toggle
+    mode.addEventListener("click", () => {
+      document.body.classList.toggle("dark");
+    });
+
+    cityInput.addEventListener("keypress", e => {
+      if (e.key === "Enter") loadWeather(cityInput.value.trim());
+    });
+
+    check.addEventListener("click", () =>
+      loadWeather(cityInput.value.trim())
+    );
+
+    async function loadWeather(city) {
+      if (!city) return showMessage("Please enter a city", "error");
+
+      showMessage("Loading...");
+
+      try {
+        const weather = await fetchWeather(city);
+        const forecast = await fetchForecast(city);
+
+        displayWeather(weather);
+        displayForecast(forecast);
+
+        localStorage.setItem("lastCity", city);
+
+      } catch {
+        showMessage("City not found. Try again!", "error");
+      }
+    }
+
+    async function fetchWeather(city) {
+      const res = await fetch(
+        `https://api.openweathermap.org/data/2.5/weather?q=${city}&appid=${api}&units=metric`
+      );
+      const data = await res.json();
+      if (data.cod != 200) throw new Error(data.message);
+      return data;
+    }
+
+    async function fetchForecast(city) {
+      const res = await fetch(
+        `https://api.openweathermap.org/data/2.5/forecast?q=${city}&appid=${api}&units=metric`
+      );
+      const data = await res.json();
+      return data;
+    }
+
+    function displayWeather(data) {
+      const wind = (data.wind.speed * 3.6).toFixed(1);
+      const icon = `https://openweathermap.org/img/wn/${data.weather[0].icon}@2x.png`;
+
+      output.innerHTML = `
+        <h2>${data.name}, ${data.sys.country}</h2>
+        <p><strong>${data.main.temp}°C</strong> (Feels like ${data.main.feels_like}°C)</p>
+        <p>${data.weather[0].description}</p>
+        <p>Humidity: ${data.main.humidity}%</p>
+        <p>Wind: ${wind} km/h</p>
+        <img src="${icon}" width="100">
+        <hr>
+        <h2>5-Day Forecast</h2>
+      `;
+    }
+
+    function displayForecast(data) {
+      const daily = data.list.filter(x => x.dt_txt.includes("12:00:00"));
+      daily.forEach(day => {
+        const date = new Date(day.dt_txt).toLocaleDateString("en-US", {
+          weekday: "short",
+        });
+
+        output.innerHTML += `
+          <div class="forecast-card">
+            <strong>${date}</strong>
+            <span>${day.main.temp_min}°C - ${day.main.temp_max}°C</span>
+            <img src="https://openweathermap.org/img/wn/${day.weather[0].icon}.png" width="40">
+          </div>
+        `;
+      });
+    }
+
+    function showMessage(msg, type = "") {
+      output.innerHTML = `<p style="color:${type === "error" ? "red" : "black"}">${msg}</p>`;
+    }
+
+    const lastCity = localStorage.getItem("lastCity");
+    if (lastCity) {
+      cityInput.value = lastCity;
+      loadWeather(lastCity);
+    }
+  </script>
+</body>
+</html>
